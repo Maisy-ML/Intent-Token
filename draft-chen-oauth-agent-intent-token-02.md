@@ -384,6 +384,12 @@ claims:
       User submitted the instruction referenced by `display_summary` /
       `prompt_hash`, without having obtained interactive OAuth consent for the
       derived permissions.
+  * `interaction_mode` (OPTIONAL): String indicating whether the End User is
+    expected to be present while the task runs. Defined values are
+    `"synchronous"` (the End User is waiting on the task) and `"asynchronous"`
+    (the task runs in the background). When absent, the AS MUST treat the task
+    as `"asynchronous"`. A false `"synchronous"` value gains the Agent Proxy
+    nothing because a redirect nobody answers ends in denial.
   * `display_summary` (RECOMMENDED): Concise, human-readable summary of the
     task presented to or provided by the user.
   * `prompt_hash` (OPTIONAL): Base64url-encoded SHA-256 digest of the canonical
@@ -787,22 +793,46 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement
 
 1. **Suspend Silent Issuance (Step K):** The PDP/AS MUST NOT immediately issue
    the Downstream Access Token.
-2. **Coordinate User Confirmation via AS (Step L & M):**
-   * **Backchannel Mode (RECOMMENDED for Autonomous Agents):** If the PDP/AS
-     supports asynchronous user confirmation (such as OAuth 2.0 Client-Initiated
-     Backchannel Authentication, CIBA {{RFC9436}}, or an internal PDP-to-AS
-     backchannel notification API), the PDP initiates a step-up confirmation
-     request to the AS referencing `intent_id` and the exact narrowed
-     `authorization_details` (e.g., "Confirm purchase of Flight NH105 for
-     $845.00 USD"). Once the End User approves on their authentication device,
-     the PDP completes the token exchange (or resolves a polling interval) and
-     issues a single-use or ultra-short-lived `DAT` bound exclusively to those
-     confirmed parameters.
-   * **Interactive Redirect / Error Signaling Mode:** Alternatively, the
-     PDP/AS MAY return an OAuth error response (such as
-     `interaction_required` alongside an `authorization_uri` or ticket)
-     instructing the Agent Proxy to direct the End User back to the AS
-     confirmation UI before retrying the Token Exchange.
+2. **Select the Confirmation Channel by `approval_context` (Step L & M):**
+   * **`explicit_consent_ui`:** The End User authenticated at the AS when the
+     Intent Token was issued. The AS MAY use either mode below.
+     * **Backchannel Mode (RECOMMENDED for Autonomous Agents):** If the PDP/AS
+       supports asynchronous user confirmation (such as OAuth 2.0 Client-Initiated
+       Backchannel Authentication, CIBA {{RFC9436}}, or an internal PDP-to-AS
+       backchannel notification API), the PDP initiates a step-up confirmation
+       request to the AS referencing `intent_id` and the exact narrowed
+       `authorization_details` (e.g., "Confirm purchase of Flight NH105 for
+       $845.00 USD"). Once the End User approves on their authentication device,
+       the PDP completes the token exchange (or resolves a polling interval) and
+       issues a single-use or ultra-short-lived `DAT` bound exclusively to those
+       confirmed parameters.
+     * **Interactive Redirect / Error Signaling Mode:** The PDP/AS returns an
+       OAuth error response (such as `interaction_required` alongside an
+       `authorization_uri` or ticket) instructing the Agent Proxy to direct the
+       End User back to the AS confirmation UI before retrying the Token
+       Exchange.
+   * **`attested_instruction`:** The AS has not authenticated the End User for
+     this intent. The AS has no account to address a backchannel request to.
+     The AS also cannot bind an approval to the person the Host attested.
+     * The AS MUST NOT relay the confirmation through the Agent Proxy or the
+       Host. A confirmation returned by the Host carries no more assurance than
+       the original attestation (see Forged Host Attestation vs. Explicit User
+       Consent).
+     * The AS MUST use Interactive Redirect / Error Signaling Mode. The End User
+       authenticates at the AS and confirms the narrowed `authorization_details`
+       in the AS confirmation UI.
+     * After the End User has authenticated, the AS MAY use Backchannel Mode for
+       later step-ups under the same `intent_id`.
+     * A `login_hint` or `binding_message` supplied by the Agent Proxy MAY help
+       the AS locate the End User's account. The AS MUST NOT treat either as
+       authentication of the End User.
+3. **Asynchronous Tasks:** If an Intent Token carries
+   `approval_context: "attested_instruction"`, a non-empty
+   `return_to_user_actions`, and `interaction_mode: "asynchronous"`, and the AS
+   has no backchannel to the End User, the AS MUST reject the Intent Token with
+   `interaction_required` when it is first presented (in the PAR of Pattern B or
+   the first Token Exchange). The AS MUST NOT accept the token and fail later at
+   Step K.
 
 ## Downstream Access Token Requirements
 
