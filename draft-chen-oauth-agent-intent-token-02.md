@@ -6,7 +6,7 @@ submissiontype: IETF
 area: Security
 wg: OAuth Working Group
 
-docname: draft-chen-oauth-agent-intent-token-02
+docname: draft-chen-oauth-agent-intent-token-03
 
 title: The Intent Token - A Credential for Delegated User Intent
 abbrev: Intent Token
@@ -34,6 +34,8 @@ author:
   org: Huawei
   country: China
   email: liuchunchi@huawei.com
+- name: Blake Morrison
+  email: blake@truealter.com
 
 normative:
   RFC2119:
