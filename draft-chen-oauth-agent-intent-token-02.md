@@ -386,6 +386,13 @@ claims:
       User submitted the instruction referenced by `display_summary` /
       `prompt_hash`, without having obtained interactive OAuth consent for the
       derived permissions.
+   * `"device_attested_instruction"`: A verifiable user-side approval artifact
+      originating from a device-held trust root confirms the user's intent.
+      This mode addresses scenarios where the AS is unavailable or the Host is
+      untrusted, providing a cryptographic proof of user mandate. The detailed
+      data structures, cryptographic mechanics, and binding to delegation
+      identifiers (e.g., `dlg_id`) for this mode are deferred to a separate
+      dedicated extension profile.
   * `interaction_mode` (OPTIONAL): String indicating whether the End User is
     expected to be present while the task runs. Defined values are
     `"synchronous"` (the End User is waiting on the task) and `"asynchronous"`
