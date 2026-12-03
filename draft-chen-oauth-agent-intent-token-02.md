@@ -65,6 +65,21 @@ informative:
       Internet-Draft: draft-chen-oauth-agent-authz-use-cases-05
     date: October 2026
     work-in-progress: true
+  OpenID.Core:
+    title: "OpenID Connect Core 1.0 incorporating errata set 2"
+    author:
+      - ins: N. Sakimura
+        org: NAT
+      - ins: J. Bradley
+        org: Ping Identity
+      - ins: M. Jones
+        org: Microsoft
+      - ins: B. de Medeiros
+        org: Google
+      - ins: C. Mortimore
+        org: Salesforce
+    date: 2023-12-15
+    target: https://openid.net/specs/openid-connect-core-1_0.html
 
 --- abstract
 
@@ -786,7 +801,7 @@ Intent Issuer stands behind the mandate, MAY accept the Intent
 Token without mapping the `(iss, sub)` pair, after authenticating
 its trust relationship with `iss`. The Intent Issuer SHOULD then
 use a pairwise `sub` for each such AS or PDP, as in Section 8 of
-[OpenID.Core], so that they cannot correlate the End User and only
+{{OpenID.Core}}, so that they cannot correlate the End User and only
 the Intent Issuer can relate the `sub` to the End User.
 
 ### Separation of Deterministic Enforcement from Advisory Semantic Checks
