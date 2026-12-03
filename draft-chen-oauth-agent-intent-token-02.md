@@ -842,6 +842,11 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement
    `interaction_required` when it is first presented (in the PAR of Pattern B or
    the first Token Exchange). The AS MUST NOT accept the token and fail later at
    Step K.
+   
+    *Note: If the Intent Token utilizes `approval_context: "device_attested_instruction"`
+   accompanied by a valid user-side device-bound proof (as defined in a separate
+   extension), the AS/PDP MAY accept the confirmation without mandating a rejection,
+   thereby bridging this asynchronous coverage gap.*
 
 ## Downstream Access Token Requirements
 
