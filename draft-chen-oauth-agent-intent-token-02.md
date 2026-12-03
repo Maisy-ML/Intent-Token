@@ -780,6 +780,15 @@ local user identifier. It MUST authenticate the trust relationship with `iss`
 and map the `(iss, sub)` pair to a local resource owner account according to
 explicit federation policy.
 
+An AS or PDP that has no local account for the End User, and
+whose policy requires only that an End User authenticated by the
+Intent Issuer stands behind the mandate, MAY accept the Intent
+Token without mapping the `(iss, sub)` pair, after authenticating
+its trust relationship with `iss`. The Intent Issuer SHOULD then
+use a pairwise `sub` for each such AS or PDP, as in Section 8 of
+[OpenID.Core], so that they cannot correlate the End User and only
+the Intent Issuer can relate the `sub` to the End User.
+
 ### Separation of Deterministic Enforcement from Advisory Semantic Checks
 
 An AS or PDP MAY additionally employ heuristic or AI-assisted semantic
