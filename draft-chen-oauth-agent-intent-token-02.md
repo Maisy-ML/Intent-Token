@@ -6,7 +6,7 @@ submissiontype: IETF
 area: Security
 wg: OAuth Working Group
 
-docname: draft-chen-oauth-agent-intent-token-03
+docname: draft-chen-oauth-agent-intent-token-04
 
 title: The Intent Token - A Credential for Delegated User Intent
 abbrev: Intent Token
@@ -970,4 +970,4 @@ Token Claims" registry (to be completed in a future revision).
 
 The inspiration for the "Intent Token" came from addressing gap 3.1 "authorization context gap" in the Use case and gap analysis. 
 
-The authors would like to thank Steve Tout, Karl McGuinness, M.Thumilan, Yaron Sheffer,KARTHIK RAMPALLI and Blake Morrison for commenting, contributing and providing feedback on this draft.
+The authors would like to thank Steve Tout, Karl McGuinness, M.Thumilan, Yaron Sheffer,KARTHIK RAMPALLI, suyawei, and Marc Miro i Rierola for commenting, contributing and providing feedback on this draft.
