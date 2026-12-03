@@ -969,8 +969,8 @@ business context.
   value common to two approvals from the same device that reach ASs or PDPs 
   in different trust domains. A single global device key or an attestation 
   certificate unique to the device would allow ASs to correlate the End User, 
-  undermining the privacy protections of the pairwise `sub` (Section 4.1.1). 
-  Implementations MUST use a unique key or key pair and domain-scoped attestation 
+  undermining the privacy protections of the pairwise `sub`. Implementations
+  MUST use a unique key or key pair and domain-scoped attestation 
   per AS or PDP trust domain. This aligns with the privacy model of 
   WebAuthn {{WebAuthn}}, which scopes each credential strictly to one 
   Relying Party.
