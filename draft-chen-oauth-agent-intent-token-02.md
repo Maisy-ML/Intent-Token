@@ -81,6 +81,7 @@ informative:
     date: 2023-12-15
     target: https://openid.net/specs/openid-connect-core-1_0.html
 
+
 --- abstract
 
 Autonomous Artificial Intelligence (AI) agents translate high-level, often
@@ -407,7 +408,10 @@ claims:
       untrusted, providing a cryptographic proof of user mandate. The detailed
       data structures, cryptographic mechanics, and binding to delegation
       identifiers (e.g., `dlg_id`) for this mode are deferred to a separate
-      dedicated extension profile.
+      dedicated extension profile. To prevent cross-domain tracking, the 
+      cryptographic keys and attestations used for this mode MUST be scoped 
+      to the specific Authorization Server's trust domain, as detailed in 
+      Section 6.
   * `interaction_mode` (OPTIONAL): String indicating whether the End User is
     expected to be present while the task runs. Defined values are
     `"synchronous"` (the End User is waiting on the task) and `"asynchronous"`
@@ -959,6 +963,17 @@ business context.
   terminated at the AS/PDP and never transmitted to Resource Servers, a hotel
   API never learns that the user is also booking flights, medical appointments,
   or financial transfers as part of the broader task.
+* **Preventing Cross-Domain Correlation:** When utilizing the 
+  `device_attested_instruction` approval mode (Section 3.2), the approval 
+  artifact and whatever key or attestation verifies it MUST NOT carry any 
+  value common to two approvals from the same device that reach ASs or PDPs 
+  in different trust domains. A single global device key or an attestation 
+  certificate unique to the device would allow ASs to correlate the End User, 
+  undermining the privacy protections of the pairwise `sub` (Section 4.1.1). 
+  Implementations MUST use a unique key or key pair and domain-scoped attestation 
+  per AS or PDP trust domain. This aligns with the privacy model of 
+  WebAuthn {{WebAuthn}}, which scopes each credential strictly to one 
+  Relying Party.
 
 # IANA Considerations
 
