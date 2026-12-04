@@ -80,6 +80,16 @@ informative:
         org: Salesforce
     date: 2023-12-15
     target: https://openid.net/specs/openid-connect-core-1_0.html
+  WebAuthn:
+    title: "Web Authentication: An API for accessing Public Key Credentials Level 2"
+    author:
+      - ins: J. Hodges
+      - ins: J.C. Jones
+      - ins: M. Jones
+      - ins: A. Kumar
+      - ins: E. Lundberg
+    date: 2021-04-08
+    target: https://www.w3.org/TR/webauthn-2/
 
 
 --- abstract
@@ -92,8 +102,9 @@ parameters known at the time of user consent, leaving a semantic gap when an
 agent dynamically determines exact execution parameters at runtime.
 
 This document specifies the Intent Token, a cryptographically signed,
-sender-constrained JSON Web Token (JWT) profile that captures either
-user-approved authorization bounds or host-attested user instructions,
+sender-constrained JSON Web Token (JWT) profile that captures
+user-approved authorization bounds, host-attested user instructions or
+device-attested user instructions,
 together with an upper-bound authorization envelope and optional step-up
 action triggers. Rather than being presented directly to Resource Servers, an
 Intent Token serves as a verifiable input artifact at the Authorization
@@ -402,15 +413,18 @@ claims:
       User submitted the instruction referenced by `display_summary` /
       `prompt_hash`, without having obtained interactive OAuth consent for the
       derived permissions.
-   * `"device_attested_instruction"`: A verifiable user-side approval artifact
+    * `"device_attested_instruction"`: A verifiable user-side approval artifact
       originating from a device-held trust root confirms the user's intent.
       This mode addresses scenarios where the AS is unavailable or the Host is
       untrusted, providing a cryptographic proof of user mandate. The detailed
       data structures, cryptographic mechanics, and binding to delegation
       identifiers (e.g., `dlg_id`) for this mode are deferred to a separate
-      dedicated extension profile. To prevent cross-domain tracking, the 
-      cryptographic keys and attestations used for this mode MUST be scoped 
-      to the specific Authorization Server's trust domain, as detailed in 
+      dedicated extension profile. The device key MUST be enrolled with the
+      AS, or with a party the AS trusts, before the Intent Token is issued,
+      because a signature from a key the AS has not seen before shows only
+      that some device signed. To prevent cross-domain tracking, the
+      cryptographic keys and attestations used for this mode MUST be scoped
+      to the specific Authorization Server's trust domain, as detailed in
       Section 6.
   * `interaction_mode` (OPTIONAL): String indicating whether the End User is
     expected to be present while the task runs. Defined values are
@@ -768,6 +782,9 @@ issuing any Downstream Access Token (DAT):
      c. Verify that the caller presents valid cryptographic Proof-of-Possession
         matching the Execution Agent key bound in the **ADP's** `cnf` claim.
 4. **Approval Context Enforcement:** Inspect `intent.approval_context`. If the
+   AS/PDP does not support the value, it MUST reject the Intent Token. An
+   AS/PDP that does not implement the extension profile for
+   `"device_attested_instruction"` does not support that value. If the
    value is `"attested_instruction"` and the requested operation requires
    resource owner consent under AS/RO policy, the AS/PDP MUST NOT silently
    issue an access token; it MUST either reject the exchange or trigger step-up
@@ -804,9 +821,14 @@ whose policy requires only that an End User authenticated by the
 Intent Issuer stands behind the mandate, MAY accept the Intent
 Token without mapping the `(iss, sub)` pair, after authenticating
 its trust relationship with `iss`. The Intent Issuer SHOULD then
-use a pairwise `sub` for each such AS or PDP, as in Section 8 of
-{{OpenID.Core}}, so that they cannot correlate the End User and only
-the Intent Issuer can relate the `sub` to the End User.
+issue each such AS or PDP its own Intent Token carrying a pairwise
+`sub`, as in Section 8 of {{OpenID.Core}}, so that the `sub` alone
+does not let them correlate the End User and only the Intent Issuer
+can relate the `sub` to the End User. A single Intent Token listing
+several ASs or PDPs in `aud` carries one `sub` and cannot be pairwise.
+The `intent_id` and `cnf` values stay the same across the Intent
+Tokens for one task, which lets ASs or PDPs that compare them link
+those requests to one End User.
 
 ### Separation of Deterministic Enforcement from Advisory Semantic Checks
 
@@ -849,7 +871,8 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement
        End User back to the AS confirmation UI before retrying the Token
        Exchange.
    * **`attested_instruction`:** The AS has not authenticated the End User for
-     this intent. The AS has no account to address a backchannel request to.
+     this intent. The AS has not yet identified which account belongs to the
+     End User and so has no account to address a backchannel request to.
      The AS also cannot bind an approval to the person the Host attested.
      * The AS MUST NOT relay the confirmation through the Agent Proxy or the
        Host. A confirmation returned by the Host carries no more assurance than
@@ -871,10 +894,9 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement
    the first Token Exchange). The AS MUST NOT accept the token and fail later at
    Step K.
    
-    *Note: If the Intent Token utilizes `approval_context: "device_attested_instruction"`
-   accompanied by a valid user-side device-bound proof (as defined in a separate
-   extension), the AS/PDP MAY accept the confirmation without mandating a rejection,
-   thereby bridging this asynchronous coverage gap.*
+   This rule does not cover `approval_context: "device_attested_instruction"`.
+   How an AS confirms an asynchronous task in that mode is left to the
+   extension profile that defines it (see Section 3.2).
 
 ## Downstream Access Token Requirements
 
@@ -1000,4 +1022,4 @@ Token Claims" registry (to be completed in a future revision).
 
 The inspiration for the "Intent Token" came from addressing gap 3.1 "authorization context gap" in the Use case and gap analysis. 
 
-The authors would like to thank Steve Tout, Karl McGuinness, M.Thumilan, Yaron Sheffer,KARTHIK RAMPALLI, suyawei, and Marc Miro i Rierola for commenting, contributing and providing feedback on this draft.
+The authors would like to thank Steve Tout, Karl McGuinness, M.Thumilan, Yaron Sheffer, KARTHIK RAMPALLI, Yawei Su, and Marc Miro i Rierola for commenting, contributing and providing feedback on this draft.
