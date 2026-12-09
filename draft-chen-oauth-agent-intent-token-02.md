@@ -6,7 +6,7 @@ submissiontype: IETF
 area: Security
 wg: OAuth Working Group
 
-docname: draft-chen-oauth-agent-intent-token-04
+docname: draft-chen-oauth-agent-intent-token-05
 
 title: The Intent Token - A Credential for Delegated User Intent
 abbrev: Intent Token
@@ -90,6 +90,11 @@ informative:
       - ins: E. Lundberg
     date: 2021-04-08
     target: https://www.w3.org/TR/webauthn-2/
+  I-D.cadena-oauth-task-basis:
+    title: The task_basis JWT Claim
+    seriesinfo:
+      Internet-Draft: draft-cadena-oauth-task-basis
+    work-in-progress: true
 
 
 --- abstract
@@ -227,6 +232,12 @@ Approval Context:
   approved the bounded authorization envelope at a trusted Authorization
   Server UI (`explicit_consent_ui`), or merely submitted a natural-language
   prompt captured by an upstream host (`attested_instruction`).
+
+Task Basis (`task_basis`):
+: An OPTIONAL claim in a Downstream Access Token, as defined in
+  {{I-D.cadena-oauth-task-basis}}, derived by the AS/PDP from
+  `approval_context` to indicate how the task was initiated. A Resource
+  Server uses it only for local audit and risk policy.
 
 Upper-Bound Envelope:
 : The maximum permissible set of resources, actions, quantitative limits, and
@@ -425,7 +436,8 @@ claims:
       that some device signed. To prevent cross-domain tracking, the
       cryptographic keys and attestations used for this mode MUST be scoped
       to the specific Authorization Server's trust domain, as detailed in
-      Section 6.
+      Section 6. When a Downstream Access Token carries a `task_basis` claim, its value is
+  derived from this claim as described in {{dat-requirements}}.
   * `interaction_mode` (OPTIONAL): String indicating whether the End User is
     expected to be present while the task runs. Defined values are
     `"synchronous"` (the End User is waiting on the task) and `"asynchronous"`
@@ -898,7 +910,7 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement
    How an AS confirms an asynchronous task in that mode is left to the
    extension profile that defines it (see Section 3.2).
 
-## Downstream Access Token Requirements
+## Downstream Access Token Requirements{#dat-requirements}
 
 Downstream Access Tokens (`DAT`s) minted from an Intent Token:
 
@@ -912,6 +924,24 @@ Downstream Access Tokens (`DAT`s) minted from an Intent Token:
   per {{RFC8693}}) for end-to-end audit correlation at the Resource Server,
   without requiring the Resource Server to parse or validate the Intent Token
   itself.
+* MAY include a `task_basis` claim as defined in
+  {{I-D.cadena-oauth-task-basis}}, when the deployment requires Resource
+  Servers to distinguish how the task was initiated. If present,
+  `task_basis` MUST be derived by the AS/PDP from
+  `intent.approval_context` as follows: `explicit_consent_ui` maps to
+  `"human"`; `attested_instruction` maps to `"agent"`. This version does
+  not define a mapping for `device_attested_instruction`; that mapping is
+  left to the extension profile defining that approval mode (see
+  Section 3.2). A Resource Server MUST NOT treat an absent `task_basis` as
+  `"human"`, and MUST use a present `task_basis` only to tighten, not
+  relax, its authorization checks.
+
+The authorization-level distinction remains at the AS/PDP (see
+{{validation-rules}}, Step 4 and Step 7). `task_basis` on a DAT is not a
+substitute for those checks and MUST NOT be used by a Resource Server to
+re-perform authorization decisions. Its purpose is limited to Resource
+Server-local audit tiering and risk policy on an already-authorized
+request.
 
 # Security Considerations
 
@@ -996,7 +1026,14 @@ business context.
   per AS or PDP trust domain. This aligns with the privacy model of 
   WebAuthn {{WebAuthn}}, which scopes each credential strictly to one 
   Relying Party.
-
+* **`task_basis` Exposure:** Carrying `task_basis` in a DAT reveals to
+  the Resource Server whether the End User was directly involved in
+  initiating the task. Deployments should carry it only where that
+  distinction is needed for Resource Server policy, and should assess
+  whether the distinction between `explicit_consent_ui` and
+  `attested_instruction` creates an unacceptable side channel across
+  Resource Servers.
+  
 # IANA Considerations
 
 ## OAuth URI Registrations
