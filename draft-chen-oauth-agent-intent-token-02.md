@@ -328,7 +328,8 @@ intent-specific claims:
     structured condition objects specifying high-sensitivity operations within
     the approved envelope that MUST NOT be granted a Downstream Access Token
     silently, and instead require runtime step-up user confirmation at the
-    moment of execution. The detailed step-up flow is specified in
+    moment of execution. The matching rule is given in Step 7 of
+    {{validation-rules}}. The detailed step-up flow is specified in
     {{app-step-up}}.
 
 ### Non-Normative Intent Token Example
@@ -571,8 +572,16 @@ issuing any Downstream Access Token:
 
 7. **Return-to-User Step-Up Check:** Evaluate whether any requested action or
    parameter matches `return_to_user_actions` in the Intent Token's
-   `authorization_details` or local RO step-up policy. If matched, execute the
-   step-up flow in {{app-step-up}} before issuing a DAT.
+   `authorization_details` or local RO step-up policy. An action string in
+   `return_to_user_actions` matches when it is equal, by exact
+   case-sensitive comparison, to any value in the `actions` array of a
+   requested `authorization_details` object of the same `type`. A requested
+   object of that `type` with no `actions` array matches every action
+   string. This document does not define the syntax or evaluation of
+   structured condition objects. If the AS/PDP does not recognise a
+   condition object, or cannot evaluate it against the request, it MUST
+   treat the condition as matched. If matched, execute the step-up flow in
+   {{app-step-up}} before issuing a DAT.
 
 An AS or PDP MAY additionally employ heuristic or AI-assisted semantic
 evaluators to assess whether a concrete API call aligns with
