@@ -848,8 +848,8 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement:
    `return_to_user_actions`, and `interaction_mode: "asynchronous"`, and the AS
    has no backchannel to the End User, the AS MUST reject the Intent Token
    with `interaction_required` when it is first presented (in the PAR of
-   section 5.2 or the first Token Exchange). The AS MUST NOT accept the token
-   and fail later at Step 1.
+   Pattern B or the first Token Exchange). The AS MUST NOT accept the token
+   and fail later at Step 7 of {{validation-rules}}.
 
    This rule does not cover `approval_context: "device_attested_instruction"`.
    How an AS confirms an asynchronous task in that mode is left to the
