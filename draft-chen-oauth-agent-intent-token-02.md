@@ -828,7 +828,9 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement:
        the End User back to the AS confirmation UI before retrying the Token
        Exchange.
    * **`attested_instruction`:** The AS has not authenticated the End User for
-     this intent and has no account to address a backchannel request to.
+     this intent. The AS has not yet identified which account belongs to the
+     End User and so has no account to address a backchannel request to.
+     The AS also cannot bind an approval to the person the Host attested.
      * The AS MUST NOT relay the confirmation through the Agent Proxy or the
        Host. A confirmation returned by the Host carries no more assurance than
        the original attestation.
@@ -846,8 +848,8 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement:
    `return_to_user_actions`, and `interaction_mode: "asynchronous"`, and the AS
    has no backchannel to the End User, the AS MUST reject the Intent Token
    with `interaction_required` when it is first presented (in the PAR of
-   section 5.2 or the first Token Exchange). The AS MUST NOT accept the token
-   and fail later at Step 1.
+   Pattern B or the first Token Exchange). The AS MUST NOT accept the token
+   and fail later at Step 7 of {{validation-rules}}.
 
    This rule does not cover `approval_context: "device_attested_instruction"`.
    How an AS confirms an asynchronous task in that mode is left to the
