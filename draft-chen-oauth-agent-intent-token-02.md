@@ -292,7 +292,10 @@ intent-specific claims:
   * `intent_id` (REQUIRED): Globally unique identifier representing the
     logical user mandate. If an Intent Token is refreshed or re-issued within
     the same task, `intent_id` MUST remain invariant so the AS/PDP can track
-    cumulative state across token instances.
+    cumulative state across token instances. An AS/PDP cannot verify that an
+    `intent_id` is unique across issuers, so it MUST NOT treat `intent_id`
+    alone as unique, and MUST key any state it keeps for a mandate on the
+    pair (`iss`, `intent_id`).
   * `approval_context` (REQUIRED): String indicating the provenance of user
     agreement. Defined values in this specification are:
     * `"explicit_consent_ui"`: The End User authenticated with the Intent
@@ -540,13 +543,16 @@ issuing any Downstream Access Token:
    `locations`, `actions`, or parameter constraints at any tier MUST be
    rejected with `invalid_target` or `insufficient_scope`.
 
-6. **Stateful Cumulative Ledger Check:** For quantitative constraints (e.g.,
-   `cumulative_max_amount`, maximum API call counts), the AS/PDP MUST maintain
-   atomic state indexed by `intent.intent_id`. The ledger MUST record each
-   entry as `reserved`, `settled`, or `released`, and the cumulative check
-   MUST be performed over `reserved + settled`. A reservation that is not
-   settled within a deployment-defined TTL MUST transition to `released`;
-   otherwise repeated reservations become a quota-griefing vector. The AS/PDP
+6. **Stateful Cumulative Ledger Check:** For `cumulative_max_amount`, and
+   for any other cumulative limit whose `authorization_details` type defines
+   how it is counted, the AS/PDP MUST maintain atomic state indexed by the
+   pair (`iss`, `intent.intent_id`). One issuer's tokens MUST NOT reserve,
+   settle, or release against another issuer's ledger entries. The ledger
+   MUST record each entry as `reserved`, `settled`, or `released`, and the
+   cumulative check MUST be performed over `reserved + settled`. A
+   reservation that is not settled within a deployment-defined TTL MUST
+   transition to `released`; otherwise repeated reservations become a
+   quota-griefing vector. The AS/PDP
    MUST verify that the sum of `reserved + settled` amounts under `intent_id`
    plus the current request does not exceed the upper-bound limit (nor the
    ADP's delegated cap, if applicable).
