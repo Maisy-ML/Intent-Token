@@ -543,18 +543,28 @@ issuing any Downstream Access Token:
 6. **Stateful Cumulative Ledger Check:** For quantitative constraints (e.g.,
    `cumulative_max_amount`, maximum API call counts), the AS/PDP MUST maintain
    atomic state indexed by `intent.intent_id`. The ledger MUST record each
-   entry as `reserved`, `settled`, or `released`, and the cumulative check
-   MUST be performed over `reserved + settled`. A reservation that is not
-   settled within a deployment-defined TTL MUST transition to `released`;
-   otherwise repeated reservations become a quota-griefing vector. The AS/PDP
-   MUST verify that the sum of `reserved + settled` amounts under `intent_id`
-   plus the current request does not exceed the upper-bound limit (nor the
-   ADP's delegated cap, if applicable).
+   entry as `reserved`, `settled`, `indeterminate`, or `released`, and the
+   cumulative check MUST be performed over
+   `reserved + settled + indeterminate`. A reservation for which no
+   Downstream Access Token was issued, and that is not settled within a
+   deployment-defined TTL, MUST transition to `released`; otherwise repeated
+   reservations become a quota-griefing vector. A reservation for which a
+   Downstream Access Token was issued MUST NOT be released on TTL expiry
+   alone, since the downstream operation may already have taken place. If
+   the TTL expires, or the outcome is otherwise ambiguous (for example a
+   timeout, a lost response, or a crash between reservation and
+   settlement), the reservation MUST transition to `indeterminate`. An
+   `indeterminate` entry MUST move to `settled` only on confirmed settlement,
+   and to `released` only on an authoritative report that the downstream
+   operation did not take place. The AS/PDP MUST verify that the sum of
+   `reserved + settled + indeterminate` amounts under `intent_id` plus the
+   current request does not exceed the upper-bound limit (nor the ADP's
+   delegated cap, if applicable).
 
-   When multiple sibling ADPs exist under the same `intent_id`, their reserved
-   and settled amounts MUST be aggregated against the intent-level
-   `cumulative_max_amount`; checking each ADP only against its own delegated
-   cap is insufficient.
+   When multiple sibling ADPs exist under the same `intent_id`, their
+   reserved, settled, and indeterminate amounts MUST be aggregated against
+   the intent-level `cumulative_max_amount`; checking each ADP only against
+   its own delegated cap is insufficient.
 
    `cumulative_max_amount` is accounted on a per-currency basis. Requests
    denominated in a currency different from the one in the upper-bound
@@ -564,10 +574,9 @@ issuing any Downstream Access Token:
    their chosen rule explicitly.
 
    The AS/PDP MUST atomically reserve the quota before issuing the DAT, and
-   MUST transition the reservation to `settled` upon confirmed settlement or
-   to `released` if the reservation expires or the downstream operation fails.
-   Stateful cumulative ledger requirements and deployment options are
-   specified in {{app-ledger}}.
+   MUST transition the reservation to `settled`, `indeterminate`, or
+   `released` only as set out above. Stateful cumulative ledger requirements
+   and deployment options are specified in {{app-ledger}}.
 
 7. **Return-to-User Step-Up Check:** Evaluate whether any requested action or
    parameter matches `return_to_user_actions` in the Intent Token's
@@ -855,7 +864,7 @@ When Step 7 of {{validation-rules}} triggers a return-to-user requirement:
 
 # Stateful Cumulative Ledger Requirements and Deployment Options {#app-ledger}
 
-The three-state ledger, sibling-ADP aggregation, and per-currency accounting rules
+The ledger states, sibling-ADP aggregation, and per-currency accounting rules
 in Step 6 apply regardless of which deployment option below is chosen. Without
 stateful tracking at the AS/PDP, an agent holding an Intent Token with
 a ceiling of $2,000 could perform five separate Token Exchanges for $500 each,
